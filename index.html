@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Text Editor</title>
+  <style type="text/css">
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f2f2f2;
+      color: #222222;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 14px;
+    }
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 24px;
+      font-weight: bold;
+      color: #333333;
+    }
+    .subtitle {
+      margin: 0 0 16px 0;
+      color: #555555;
+      font-size: 13px;
+    }
+    .toolbar {
+      background: #e6e6e6;
+      border: 1px solid #bfbfbf;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .toolbar-row {
+      margin-bottom: 8px;
+    }
+    .toolbar-row-last {
+      margin-bottom: 0;
+    }
+    label {
+      font-weight: bold;
+      margin-right: 6px;
+    }
+    input#filename {
+      width: 260px;
+      padding: 5px;
+      border: 1px solid #999999;
+      font-size: 14px;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .btn {
+      padding: 6px 14px;
+      margin-right: 6px;
+      margin-top: 4px;
+      border: 1px solid #777777;
+      background: #f7f7f7;
+      color: #222222;
+      font-size: 14px;
+      font-family: Arial, Helvetica, sans-serif;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #eaeaea;
+    }
+    .btn-primary {
+      background: #2f6fb3;
+      color: #ffffff;
+      border-color: #245a91;
+      font-weight: bold;
+    }
+    .btn-primary:hover {
+      background: #28639f;
+    }
+    .editor-wrap {
+      border: 1px solid #bfbfbf;
+      background: #ffffff;
+    }
+    textarea#editor {
+      width: 100%;
+      height: 420px;
+      margin: 0;
+      padding: 12px;
+      border: 0;
+      outline: none;
+      resize: vertical;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #222222;
+      background: #ffffff;
+      -webkit-box-sizing: border-box;
+      -moz-box-sizing: border-box;
+      box-sizing: border-box;
+    }
+    .statusbar {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #e6e6e6;
+      border: 1px solid #bfbfbf;
+      font-size: 12px;
+      color: #444444;
+      overflow: hidden;
+    }
+    .status-left {
+      float: left;
+    }
+    .status-right {
+      float: right;
+    }
+    .status-clear {
+      clear: both;
+      height: 0;
+      line-height: 0;
+      font-size: 0;
+    }
+    .note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #666666;
+    }
+    .message {
+      margin-top: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      display: none;
+    }
+    .message-ok {
+      background: #e8f5e8;
+      border: 1px solid #9dc49d;
+      color: #2f5f2f;
+    }
+    .message-warn {
+      background: #fff8df;
+      border: 1px solid #e0d28a;
+      color: #6a5a1a;
+    }
+    .message-error {
+      background: #fdeaea;
+      border: 1px solid #e3a8a8;
+      color: #7a2e2e;
+    }
+    @media (max-width: 600px) {
+      input#filename {
+        width: 98%;
+        display: block;
+        margin-top: 4px;
+      }
+      .status-left, .status-right {
+        float: none;
+      }
+      .status-right {
+        margin-top: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Simple Text Editor</h1>
+    <p class="subtitle">Type your text below and save it to your device as a .txt file. Works in older web browsers.</p>
+
+    <div class="toolbar">
+      <div class="toolbar-row">
+        <label for="filename">File name:</label>
+        <input type="text" id="filename" value="note.txt" maxlength="100">
+      </div>
+      <div class="toolbar-row toolbar-row-last">
+        <input type="button" class="btn btn-primary" value="Save as .txt" onclick="saveText()">
+        <input type="button" class="btn" value="New" onclick="newDocument()">
+        <input type="button" class="btn" value="Select all" onclick="selectAllText()">
+        <input type="button" class="btn" value="Copy text" onclick="copyText()">
+      </div>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div class="editor-wrap">
+      <textarea id="editor" spellcheck="false" wrap="soft" onkeyup="updateStatus()" onchange="updateStatus()" oninput="updateStatus()">Welcome to the Simple Text Editor.
+
+You can type or paste your text here.
+
+When you are ready, click "Save as .txt" to download your text to your device.</textarea>
+    </div>
+
+    <div class="statusbar">
+      <div class="status-left" id="status-count">Characters: 0 | Words: 0 | Lines: 0</div>
+      <div class="status-right" id="status-saved">Not saved yet</div>
+      <div class="status-clear"></div>
+    </div>
+
+    <p class="note">
+      Tip: If your browser does not support direct downloading, the editor will open your text in a new window so you can use your browser's "Save As" option.
+    </p>
+  </div>
+
+  <script type="text/javascript">
+    var lastSavedContent = null;
+
+    function getEditor() {
+      return document.getElementById('editor');
+    }
+
+    function getFilename() {
+      var name = document.getElementById('filename').value;
+      if (!name) {
+        name = 'note.txt';
+      }
+      // Remove characters that are problematic in filenames
+      name = name.replace(/[\\\/:\*\?"<>\|]/g, '_');
+      name = replaceTrim(name);
+      if (!name) {
+        name = 'note.txt';
+      }
+      // Add .txt if there is no extension
+      if (name.indexOf('.') === -1) {
+        name = name + '.txt';
+      }
+      return name;
+    }
+
+    function replaceTrim(str) {
+      // Simple trim for old browsers without String.prototype.trim
+      return str.replace(/^\s+|\s+$/g, '');
+    }
+
+    function showMessage(text, type) {
+      var el = document.getElementById('message');
+      el.className = 'message ' + (type || 'message-ok');
+      el.style.display = 'block';
+      if (el.textContent !== undefined) {
+        el.textContent = text;
+      } else {
+        el.innerText = text;
+      }
+    }
+
+    function hideMessage() {
+      var el = document.getElementById('message');
+      el.style.display = 'none';
+    }
+
+    function updateStatus() {
+      var text = getEditor().value;
+      var chars = text.length;
+      var words = 0;
+      var trimmed = replaceTrim(text);
+      if (trimmed.length > 0) {
+        var parts = trimmed.split(/\s+/);
+        words = parts.length;
+      }
+      var lines = 0;
+      if (text.length === 0) {
+        lines = 0;
+      } else {
+        lines = text.split(/\r\n|\r|\n/).length;
+      }
+
+      var countEl = document.getElementById('status-count');
+      var msg = 'Characters: ' + chars + ' | Words: ' + words + ' | Lines: ' + lines;
+      if (countEl.textContent !== undefined) {
+        countEl.textContent = msg;
+      } else {
+        countEl.innerText = msg;
+      }
+
+      updateSavedStatus();
+    }
+
+    function updateSavedStatus() {
+      var savedEl = document.getElementById('status-saved');
+      var text = getEditor().value;
+      var msg;
+      if (lastSavedContent === null) {
+        msg = 'Not saved yet';
+      } else if (text === lastSavedContent) {
+        msg = 'Saved';
+      } else {
+        msg = 'Unsaved changes';
+      }
+      if (savedEl.textContent !== undefined) {
+        savedEl.textContent = msg;
+      } else {
+        savedEl.innerText = msg;
+      }
+    }
+
+    function markSaved(text) {
+      lastSavedContent = text;
+      updateSavedStatus();
+    }
+
+    function newDocument() {
+      var text = getEditor().value;
+      if (text !== '' && text !== lastSavedContent) {
+        var ok = confirm('Start a new document? Any unsaved text will be lost.');
+        if (!ok) {
+          return;
+        }
+      }
+      getEditor().value = '';
+      document.getElementById('filename').value = 'note.txt';
+      lastSavedContent = null;
+      hideMessage();
+      updateStatus();
+      getEditor().focus();
+    }
+
+    function selectAllText() {
+      var editor = getEditor();
+      editor.focus();
+      if (editor.select) {
+        editor.select();
+      } else if (editor.setSelectionRange) {
+        editor.setSelectionRange(0, editor.value.length);
+      }
+    }
+
+    function copyText() {
+      var editor = getEditor();
+      selectAllText();
+      var text = editor.value;
+
+      // Modern clipboard API (if available)
+      if (window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText) {
+        window.navigator.clipboard.writeText(text).then(function () {
+          showMessage('Text copied to clipboard.', 'message-ok');
+        }, function () {
+          copyTextFallback();
+        });
+        return;
+      }
+      copyTextFallback();
+    }
+
+    function copyTextFallback() {
+      var editor = getEditor();
+      editor.focus();
+      if (editor.select) {
+        editor.select();
+      }
+      var ok = false;
+      try {
+        ok = document.execCommand && document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      if (ok) {
+        showMessage('Text copied to clipboard.', 'message-ok');
+      } else {
+        showMessage('Could not copy automatically. The text is selected - please press Ctrl+C (or Cmd+C) to copy.', 'message-warn');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function saveText() {
+      var text = getEditor().value;
+      var filename = getFilename();
+      document.getElementById('filename').value = filename;
+
+      // Method 1: Internet Explorer 10+ (msSaveOrOpenBlob / msSaveBlob)
+      if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+        try {
+          var ieBlob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          window.navigator.msSaveOrOpenBlob(ieBlob, filename);
+          markSaved(text);
+          showMessage('File saved as "' + filename + '".', 'message-ok');
+          return;
+        } catch (e1) {
+          // continue to other methods
+        }
+      }
+      if (window.navigator && typeof window.navigator.msSaveBlob === 'function') {
+        try {
+          var ieBlob2 = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          window.navigator.msSaveBlob(ieBlob2, filename);
+          markSaved(text);
+          showMessage('File saved as "' + filename + '".', 'message-ok');
+          return;
+        } catch (e2) {
+          // continue to other methods
+        }
+      }
+
+      // Method 2: Blob + object URL + download link (modern browsers)
+      var blob = null;
+      if (typeof window.Blob === 'function') {
+        try {
+          blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        } catch (e3) {
+          blob = null;
+        }
+      }
+
+      if (blob) {
+        var urlObj = window.URL || window.webkitURL || null;
+        var url = null;
+        if (urlObj && typeof urlObj.createObjectURL === 'function') {
+          try {
+            url = urlObj.createObjectURL(blob);
+          } catch (e4) {
+            url = null;
+          }
+        }
+
+        if (url) {
+          var a = document.createElement('a');
+          if (typeof a.download !== 'undefined') {
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            try {
+              if (typeof a.click === 'function') {
+                a.click();
+              } else if (document.createEvent) {
+                var ev = document.createEvent('MouseEvents');
+                ev.initMouseEvent('click', true, true, window, 1, 0, 0, 0, 0, false, false, false, false, 0, null);
+                a.dispatchEvent(ev);
+              } else if (document.createEventObject) {
+                a.fireEvent('onclick');
+              }
+              markSaved(text);
+              showMessage('File saved as "' + filename + '".', 'message-ok');
+            } catch (eClick) {
+              // If click failed, try opening the URL
+              window.open(url, '_blank');
+              markSaved(text);
+              showMessage('Your file was opened in a new tab/window. Use your browser\'s save option to save it as "' + filename + '".', 'message-warn');
+            }
+            document.body.removeChild(a);
+            setTimeout(function () {
+              try {
+                if (urlObj && typeof urlObj.revokeObjectURL === 'function') {
+                  urlObj.revokeObjectURL(url);
+                }
+              } catch (eRev) {
+                // ignore
+              }
+            }, 200);
+            return;
+          }
+        }
+      }
+
+      // Method 3: Data URI (works in some older non-IE browsers)
+      try {
+        var dataUri = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+        var link = document.createElement('a');
+        if (typeof link.download !== 'undefined') {
+          link.href = dataUri;
+          link.download = filename;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          markSaved(text);
+          showMessage('File saved as "' + filename + '".', 'message-ok');
+          return;
+        }
+        // No download attribute support: open in new window/tab
+        var opened = window.open(dataUri, '_blank');
+        if (opened) {
+          markSaved(text);
+          showMessage('Your browser does not support direct downloads. The text was opened in a new window/tab. Use "Save As" to save it.', 'message-warn');
+          return;
+        }
+      } catch (e5) {
+        // continue to fallback
+      }
+
+      // Method 4: IE older fallback using execCommand('SaveAs') on an iframe
+      try {
+        var ifr = document.createElement('iframe');
+        ifr.style.display = 'none';
+        ifr.id = 'saveFrame';
+        document.body.appendChild(ifr);
+        var doc = ifr.contentWindow || ifr.contentDocument;
+        if (doc.document) {
+          doc = doc.document;
+        }
+        doc.open('text/plain', 'replace');
+        if (doc.charset !== undefined) {
+          doc.charset = 'utf-8';
+        }
+        doc.write(text);
+        doc.close();
+        var okSave = false;
+        if (doc.execCommand) {
+          okSave = doc.execCommand('SaveAs', false, filename);
+        }
+        document.body.removeChild(ifr);
+        if (okSave) {
+          markSaved(text);
+          showMessage('File saved as "' + filename + '".', 'message-ok');
+          return;
+        }
+      } catch (e6) {
+        // continue to fallback
+      }
+
+      // Method 5: Last resort - open a new window with the text for manual saving
+      try {
+        var win = window.open('', '_blank');
+        if (win) {
+          win.document.open();
+          win.document.write('<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>' +
+            escapeHtml(filename) + '</title></head><body>' +
+            '<p>Copy the text below or use your browser\'s "Save As" / "Save Page As" option.</p>' +
+            '<pre style="white-space:pre-wrap;word-wrap:break-word;font-family:Courier New,monospace;font-size:14px;">' +
+            escapeHtml(text) + '</pre></body></html>');
+          win.document.close();
+          if (win.focus) {
+            win.focus();
+          }
+          markSaved(text);
+          showMessage('Direct download is not supported in this browser. Your text was opened in a new window. Use File > Save As to save it.', 'message-warn');
+          return;
+        }
+      } catch (e7) {
+        // continue
+      }
+
+      // Nothing worked
+      showMessage('Saving is not supported in this browser. Please select all text and copy it manually (Ctrl+C / Cmd+C).', 'message-error');
+      selectAllText();
+    }
+
+    // Warn before leaving if there are unsaved changes
+    window.onbeforeunload = function () {
+      var text = getEditor().value;
+      if (text !== '' && text !== lastSavedContent) {
+        return 'You have unsaved changes. Are you sure you want to leave?';
+      }
+      return undefined;
+    };
+
+    // Initialize status on load
+    updateStatus();
+  </script>
+</body>
+</html>
