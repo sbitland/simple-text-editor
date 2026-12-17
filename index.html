@@ -75,6 +75,25 @@
     .btn-primary:hover {
       background: #28639f;
     }
+    select#fileformat {
+      padding: 5px;
+      border: 1px solid #999999;
+      font-size: 14px;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #ffffff;
+      color: #222222;
+      margin-top: 4px;
+    }
+    .btn-md {
+      padding: 4px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 13px;
+      min-width: 34px;
+    }
+    .toolbar-label {
+      font-weight: bold;
+      margin-right: 6px;
+    }
     .editor-wrap {
       border: 1px solid #bfbfbf;
       background: #ffffff;
@@ -161,15 +180,35 @@
 <body>
   <div class="page">
     <h1>Simple Text Editor</h1>
-    <p class="subtitle">Type your text below and save it to your device as a .txt file. Works in older web browsers.</p>
+    <p class="subtitle">Type your text below, use simple Markdown formatting, and save it to your device in the format you choose. Works in older web browsers.</p>
 
     <div class="toolbar">
       <div class="toolbar-row">
         <label for="filename">File name:</label>
         <input type="text" id="filename" value="note.txt" maxlength="100">
+        &nbsp;
+        <label for="fileformat">Format:</label>
+        <select id="fileformat" onchange="onFormatChange()">
+          <option value="txt">Plain text (.txt)</option>
+          <option value="md">Markdown (.md)</option>
+          <option value="html">HTML (.html)</option>
+          <option value="csv">CSV (.csv)</option>
+          <option value="json">JSON (.json)</option>
+          <option value="custom">Custom (use file name)</option>
+        </select>
+      </div>
+      <div class="toolbar-row">
+        <span class="toolbar-label">Markdown:</span>
+        <input type="button" class="btn btn-md" value="B" title="Bold (**text**)" onclick="insertMarkdown('bold')" style="font-weight:bold;">
+        <input type="button" class="btn btn-md" value="I" title="Italic (*text*)" onclick="insertMarkdown('italic')" style="font-style:italic;">
+        <input type="button" class="btn btn-md" value="H" title="Heading (# )" onclick="insertMarkdown('heading')">
+        <input type="button" class="btn btn-md" value="Link" title="Link [text](url)" onclick="insertMarkdown('link')">
+        <input type="button" class="btn btn-md" value="List" title="List item (- )" onclick="insertMarkdown('list')">
+        <input type="button" class="btn btn-md" value="`Code`" title="Inline code (`code`)" onclick="insertMarkdown('code')">
+        <input type="button" class="btn btn-md" value="Quote" title="Quote (> )" onclick="insertMarkdown('quote')">
       </div>
       <div class="toolbar-row toolbar-row-last">
-        <input type="button" class="btn btn-primary" value="Save as .txt" onclick="saveText()">
+        <input type="button" class="btn btn-primary" value="Save file" onclick="saveText()">
         <input type="button" class="btn" value="New" onclick="newDocument()">
         <input type="button" class="btn" value="Select all" onclick="selectAllText()">
         <input type="button" class="btn" value="Copy text" onclick="copyText()">
@@ -183,7 +222,9 @@
 
 You can type or paste your text here.
 
-When you are ready, click "Save as .txt" to download your text to your device.</textarea>
+Use the Markdown buttons to add formatting like **bold**, *italic*, headings, links, and lists.
+
+When you are ready, choose a format and click "Save file" to download your text to your device.</textarea>
     </div>
 
     <div class="statusbar">
@@ -193,7 +234,7 @@ When you are ready, click "Save as .txt" to download your text to your device.</
     </div>
 
     <p class="note">
-      Tip: If your browser does not support direct downloading, the editor will open your text in a new window so you can use your browser's "Save As" option.
+      Tip: Choose a format (for example Markdown .md or Plain text .txt), or pick "Custom" and type your own file extension. If your browser does not support direct downloading, the editor will open your text in a new window so you can use your browser's "Save As" option.
     </p>
   </div>
 
@@ -204,22 +245,171 @@ When you are ready, click "Save as .txt" to download your text to your device.</
       return document.getElementById('editor');
     }
 
+    function getSelectedFormat() {
+      var sel = document.getElementById('fileformat');
+      return sel ? sel.value : 'txt';
+    }
+
+    function getExtensionForFormat(fmt) {
+      if (fmt === 'txt') return '.txt';
+      if (fmt === 'md') return '.md';
+      if (fmt === 'html') return '.html';
+      if (fmt === 'csv') return '.csv';
+      if (fmt === 'json') return '.json';
+      return '';
+    }
+
+    function getMimeType(filename) {
+      var lower = String(filename).toLowerCase();
+      if (lower.match(/\.html?$/)) return 'text/html;charset=utf-8';
+      if (lower.match(/\.md$/)) return 'text/markdown;charset=utf-8';
+      if (lower.match(/\.json$/)) return 'application/json;charset=utf-8';
+      if (lower.match(/\.csv$/)) return 'text/csv;charset=utf-8';
+      if (lower.match(/\.xml$/)) return 'application/xml;charset=utf-8';
+      if (lower.match(/\.js$/)) return 'application/javascript;charset=utf-8';
+      if (lower.match(/\.css$/)) return 'text/css;charset=utf-8';
+      return 'text/plain;charset=utf-8';
+    }
+
+    function onFormatChange() {
+      var fmt = getSelectedFormat();
+      var ext = getExtensionForFormat(fmt);
+      if (!ext) {
+        return; // custom - don't change the filename
+      }
+      var input = document.getElementById('filename');
+      var name = input.value;
+      name = replaceTrim(name);
+      if (!name) {
+        input.value = 'note' + ext;
+        return;
+      }
+      var dot = name.lastIndexOf('.');
+      if (dot > 0) {
+        name = name.substring(0, dot) + ext;
+      } else {
+        name = name + ext;
+      }
+      input.value = name;
+    }
+
     function getFilename() {
       var name = document.getElementById('filename').value;
       if (!name) {
-        name = 'note.txt';
+        name = 'note';
       }
       // Remove characters that are problematic in filenames
       name = name.replace(/[\\\/:\*\?"<>\|]/g, '_');
       name = replaceTrim(name);
       if (!name) {
-        name = 'note.txt';
+        name = 'note';
       }
-      // Add .txt if there is no extension
+      // Add extension based on selected format if there is no extension
       if (name.indexOf('.') === -1) {
-        name = name + '.txt';
+        var fmt = getSelectedFormat();
+        var ext = getExtensionForFormat(fmt);
+        if (!ext) {
+          ext = '.txt';
+        }
+        name = name + ext;
       }
       return name;
+    }
+
+    function insertMarkdown(action) {
+      var editor = getEditor();
+      editor.focus();
+      var text = editor.value;
+      var start = 0;
+      var end = 0;
+
+      if (typeof editor.selectionStart === 'number' && typeof editor.selectionEnd === 'number') {
+        start = editor.selectionStart;
+        end = editor.selectionEnd;
+      } else if (document.selection && document.selection.createRange) {
+        // Old IE fallback
+        try {
+          var range = document.selection.createRange();
+          var rangeCopy = range.duplicate();
+          rangeCopy.moveToElementText(editor);
+          rangeCopy.setEndPoint('EndToEnd', range);
+          start = rangeCopy.text.length - range.text.length;
+          end = start + range.text.length;
+        } catch (e) {
+          start = text.length;
+          end = text.length;
+        }
+      } else {
+        start = text.length;
+        end = text.length;
+      }
+
+      var selected = text.substring(start, end);
+      var before = text.substring(0, start);
+      var after = text.substring(end);
+      var insert = '';
+      var cursorStart = start;
+      var cursorEnd = start;
+
+      if (action === 'bold') {
+        if (!selected) { selected = 'bold text'; }
+        insert = '**' + selected + '**';
+        cursorStart = start + 2;
+        cursorEnd = start + 2 + selected.length;
+      } else if (action === 'italic') {
+        if (!selected) { selected = 'italic text'; }
+        insert = '*' + selected + '*';
+        cursorStart = start + 1;
+        cursorEnd = start + 1 + selected.length;
+      } else if (action === 'heading') {
+        if (!selected) { selected = 'Heading'; }
+        var prefixH = (start === 0 || text.charAt(start - 1) === '\n') ? '' : '\n';
+        insert = prefixH + '# ' + selected;
+        cursorStart = start + prefixH.length + 2;
+        cursorEnd = cursorStart + selected.length;
+      } else if (action === 'link') {
+        var label = selected || 'link text';
+        insert = '[' + label + '](https://)';
+        cursorStart = start + label.length + 3;
+        cursorEnd = start + label.length + 11;
+      } else if (action === 'list') {
+        if (!selected) { selected = 'list item'; }
+        var prefixL = (start === 0 || text.charAt(start - 1) === '\n') ? '' : '\n';
+        insert = prefixL + '- ' + selected;
+        cursorStart = start + prefixL.length + 2;
+        cursorEnd = cursorStart + selected.length;
+      } else if (action === 'code') {
+        if (!selected) { selected = 'code'; }
+        insert = '`' + selected + '`';
+        cursorStart = start + 1;
+        cursorEnd = start + 1 + selected.length;
+      } else if (action === 'quote') {
+        if (!selected) { selected = 'quote'; }
+        var prefixQ = (start === 0 || text.charAt(start - 1) === '\n') ? '' : '\n';
+        insert = prefixQ + '> ' + selected;
+        cursorStart = start + prefixQ.length + 2;
+        cursorEnd = cursorStart + selected.length;
+      } else {
+        return;
+      }
+
+      editor.value = before + insert + after;
+
+      if (editor.setSelectionRange) {
+        editor.setSelectionRange(cursorStart, cursorEnd);
+      } else if (editor.createTextRange) {
+        try {
+          var tr = editor.createTextRange();
+          tr.collapse(true);
+          tr.moveEnd('character', cursorEnd);
+          tr.moveStart('character', cursorStart);
+          tr.select();
+        } catch (e2) {
+          // ignore
+        }
+      }
+      updateStatus();
+      hideMessage();
     }
 
     function replaceTrim(str) {
@@ -302,7 +492,9 @@ When you are ready, click "Save as .txt" to download your text to your device.</
         }
       }
       getEditor().value = '';
-      document.getElementById('filename').value = 'note.txt';
+      var fmt = getSelectedFormat();
+      var ext = getExtensionForFormat(fmt) || '.txt';
+      document.getElementById('filename').value = 'note' + ext;
       lastSavedContent = null;
       hideMessage();
       updateStatus();
@@ -368,11 +560,12 @@ When you are ready, click "Save as .txt" to download your text to your device.</
       var text = getEditor().value;
       var filename = getFilename();
       document.getElementById('filename').value = filename;
+      var mime = getMimeType(filename);
 
       // Method 1: Internet Explorer 10+ (msSaveOrOpenBlob / msSaveBlob)
       if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
         try {
-          var ieBlob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var ieBlob = new Blob([text], { type: mime });
           window.navigator.msSaveOrOpenBlob(ieBlob, filename);
           markSaved(text);
           showMessage('File saved as "' + filename + '".', 'message-ok');
@@ -383,7 +576,7 @@ When you are ready, click "Save as .txt" to download your text to your device.</
       }
       if (window.navigator && typeof window.navigator.msSaveBlob === 'function') {
         try {
-          var ieBlob2 = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var ieBlob2 = new Blob([text], { type: mime });
           window.navigator.msSaveBlob(ieBlob2, filename);
           markSaved(text);
           showMessage('File saved as "' + filename + '".', 'message-ok');
@@ -397,7 +590,7 @@ When you are ready, click "Save as .txt" to download your text to your device.</
       var blob = null;
       if (typeof window.Blob === 'function') {
         try {
-          blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          blob = new Blob([text], { type: mime });
         } catch (e3) {
           blob = null;
         }
@@ -456,7 +649,7 @@ When you are ready, click "Save as .txt" to download your text to your device.</
 
       // Method 3: Data URI (works in some older non-IE browsers)
       try {
-        var dataUri = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+        var dataUri = 'data:' + mime + ',' + encodeURIComponent(text);
         var link = document.createElement('a');
         if (typeof link.download !== 'undefined') {
           link.href = dataUri;

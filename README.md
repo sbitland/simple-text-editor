@@ -1,6 +1,6 @@
 # Simple Text Editor
 
-A simple, single-page online text editor that works in older web browsers and lets you save your text to your device as a `.txt` file.
+A simple, single-page online text editor that works in older web browsers and lets you save your text to your device.
 
 **Live site:** https://sbitland.github.io/simple-text-editor/
 
@@ -8,7 +8,8 @@ A simple, single-page online text editor that works in older web browsers and le
 
 - Plain HTML, CSS, and JavaScript (no frameworks or build step)
 - Large text area for typing or pasting text
-- Save text to your device as a `.txt` file
+- Simple Markdown formatting helpers: **bold**, *italic*, headings, links, lists, inline code, and quotes
+- Save text to your device in different formats (plain text `.txt`, Markdown `.md`, HTML `.html`, CSV `.csv`, JSON `.json`, or a custom extension)
 - Custom file name field
 - New, Select all, and Copy text buttons
 - Character, word, and line count
@@ -23,8 +24,9 @@ A simple, single-page online text editor that works in older web browsers and le
 
 1. Open the website.
 2. Type or paste your text into the editor.
-3. (Optional) Enter a file name.
-4. Click **Save as .txt** to download the file.
+3. (Optional) Use the Markdown buttons to add formatting like **bold** or *italic*.
+4. (Optional) Enter a file name and choose a format.
+5. Click **Save file** to download the file.
 
 If your browser does not support direct downloads, the site will open your text in a new window so you can use your browser's **Save As** option.
 
